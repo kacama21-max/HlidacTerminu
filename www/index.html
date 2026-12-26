@@ -45,6 +45,10 @@ input,select,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;bo
 .row{display:flex;gap:12px}.row>div{flex:1}
 #photoPreview{width:100%;border-radius:12px;margin-top:10px;display:none}
 .hint{color:var(--muted);font-size:15px;margin-top:6px}
+#undoBar{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:#17212b;color:#fff;border-radius:16px;padding:14px 16px;display:none;align-items:center;gap:12px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:17px}
+#undoBar.show{display:flex}
+#undoBar .msg{flex:1}
+#undoBtn{background:var(--amber);color:#231a00;padding:12px 16px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -54,6 +58,7 @@ input,select,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;bo
 </header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Přidat termín">+</button>
+<div id="undoBar"><div class="msg" id="undoMsg"></div><button id="undoBtn">↩ Vrátit zpět</button></div>
 <nav id="tabs"></nav>
 
 <div class="overlay" id="overlay">
@@ -132,6 +137,8 @@ var items=load();
 var tab="prehled";
 var editId=null;
 var photoData=null;
+var undoSnapshot=null;
+var undoTimer=null;
 
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch(e){return false}}
@@ -223,11 +230,35 @@ function render(){
   });
 }
 
+function showUndo(msg){
+  document.getElementById("undoMsg").textContent=msg;
+  document.getElementById("undoBar").className="show";
+  if(undoTimer)clearTimeout(undoTimer);
+  undoTimer=setTimeout(hideUndo,10000);
+}
+function hideUndo(){
+  document.getElementById("undoBar").className="";
+  undoSnapshot=null;
+  if(undoTimer){clearTimeout(undoTimer);undoTimer=null}
+}
+function undoDone(){
+  if(!undoSnapshot)return;
+  items=undoSnapshot;
+  hideUndo();
+  save();render();scheduleNotifications();
+}
+
 function markDone(id){
   var i=items.filter(function(x){return x.id===id})[0];if(!i)return;
+  var question=i.repeatMonths
+    ?"Opravdu označit „"+i.title+"“ jako hotové?\nTermín se posune na "+fmtDate(nextDate(i))+"."
+    :"Opravdu označit „"+i.title+"“ jako hotové?\nTermín se smaže.";
+  if(!confirm(question))return;
+  undoSnapshot=JSON.parse(JSON.stringify(items));
   if(i.repeatMonths){i.date=nextDate(i)}
   else{items=items.filter(function(x){return x.id!==id})}
   save();render();scheduleNotifications();
+  showUndo("„"+i.title+"“ je hotové.");
 }
 
 function openForm(item,prefillTitle,prefillCat){
@@ -342,6 +373,7 @@ function init(){
     var o=document.createElement("option");o.value=c.id;o.textContent=c.icon+" "+c.name;sel.appendChild(o);
   });
   document.getElementById("fab").onclick=function(){openForm(null)};
+  document.getElementById("undoBtn").onclick=undoDone;
   document.getElementById("cancelBtn").onclick=closeForm;
   document.getElementById("saveBtn").onclick=saveForm;
   document.getElementById("deleteBtn").onclick=function(){
