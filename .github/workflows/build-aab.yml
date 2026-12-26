@@ -28,7 +28,7 @@ jobs:
       - name: Set SDK 36 and version
         run: |
           sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]*/targetSdkVersion = 36/; s/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle || true
-          sed -i 's/versionCode [0-9]*/versionCode 1/; s/versionName "[^"]*"/versionName "1.0"/' android/app/build.gradle || true
+          sed -i 's/versionCode [0-9]*/versionCode 2/; s/versionName "[^"]*"/versionName "1.1"/' android/app/build.gradle || true
           grep -E 'SdkVersion|versionCode|versionName' android/variables.gradle android/app/build.gradle || true
       - name: Create upload keystore
         run: |
