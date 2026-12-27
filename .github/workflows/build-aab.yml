@@ -32,16 +32,16 @@ jobs:
           grep -E 'SdkVersion|versionCode|versionName' android/variables.gradle android/app/build.gradle || true
       - name: Create upload keystore
         run: |
-          keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass hlidac-upload-2026 -keypass hlidac-upload-2026 -dname "CN=Martin Straka, O=Kacafirek21, C=CZ"
+          keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass ${{ secrets.KEYSTORE_PASSWORD }} -keypass ${{ secrets.KEYSTORE_PASSWORD }} -dname "CN=Martin Straka, O=Kacafirek21, C=CZ"
       - name: Build release AAB
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease \
             -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/upload-keystore.jks \
-            -Pandroid.injected.signing.store.password=hlidac-upload-2026 \
+            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
             -Pandroid.injected.signing.key.alias=upload \
-            -Pandroid.injected.signing.key.password=hlidac-upload-2026
+            -Pandroid.injected.signing.key.password=${{ secrets.KEYSTORE_PASSWORD }}
       - name: Upload AAB and keystore
         uses: actions/upload-artifact@v4
         with:
